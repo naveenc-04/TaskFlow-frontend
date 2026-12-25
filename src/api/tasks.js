@@ -1,35 +1,17 @@
 const API_URL = `${import.meta.env.VITE_API_URL}/api/tasks`;
 
-// Get all tasks
-export const getTasks = async () => {
-  const res = await fetch(API_URL);
-  return res.json();
-};
-
-// Create a new task
-export const createTask = async (data) => {
-  const res = await fetch(API_URL, {
-    method: "POST",
+// fetch() does not throw on 4xx/5xx, so check res.ok ourselves
+async function request(path = "", options = {}) {
+  const res = await fetch(API_URL + path, {
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
+    ...options,
   });
-  return res.json();
-};
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
 
-// Update task
-export const updateTask = async (id, data) => {
-  const res = await fetch(`${API_URL}/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  return res.json();
-};
-
-// Delete task
-export const deleteTask = async (id) => {
-  const res = await fetch(`${API_URL}/${id}`, {
-    method: "DELETE",
-  });
-  return res.json();
-};
+export const getTasks = () => request();
+export const createTask = (task) => request("", { method: "POST", body: JSON.stringify(task) });
+export const updateTask = (id, changes) => request(`/${id}`, { method: "PUT", body: JSON.stringify(changes) });
+export const deleteTask = (id) => request(`/${id}`, { method: "DELETE" });
