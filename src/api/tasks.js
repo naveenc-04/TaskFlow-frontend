@@ -1,13 +1,19 @@
-const API_URL = `${import.meta.env.VITE_API_URL}/api/tasks`;
+// Use VITE_API_URL without trailing slashes. Only local development has a default.
+const BASE_URL = (
+  import.meta.env.VITE_API_URL?.trim() || (import.meta.env.DEV ? "http://localhost:5000" : "")
+).replace(/\/+$/, "");
+const API_URL = `${BASE_URL}/api/tasks`;
 
 // fetch() does not throw on 4xx/5xx, so check res.ok ourselves
 async function request(path = "", options = {}) {
+  if (!BASE_URL) throw new Error("VITE_API_URL is not set");
   const res = await fetch(API_URL + path, {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Request failed");
+  const data = await res.json().catch(() => null);
+  // a non-JSON reply (such as an HTML page) means the URL is wrong
+  if (!res.ok || data === null) throw new Error(data?.error || "Request failed");
   return data;
 }
 

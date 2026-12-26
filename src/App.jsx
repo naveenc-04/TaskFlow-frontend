@@ -47,8 +47,12 @@ export default function App() {
     return ok;
   };
 
-  const toggle = (task) =>
-    run(() => updateTask(task._id, { status: task.status === "Completed" ? "Pending" : "Completed" }));
+  const toggle = async (task) => {
+    const status = task.status === "Completed" ? "Pending" : "Completed";
+    const ok = await run(() => updateTask(task._id, { status }));
+    // keep an open edit form in step, so saving it does not undo this change
+    if (ok) setEditing((current) => (current?._id === task._id ? { ...current, status } : current));
+  };
 
   const remove = (task) => {
     if (!window.confirm(`Delete "${task.title}"?`)) return;
